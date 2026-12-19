@@ -1,5 +1,6 @@
 """Scenarios the sketch has to survive. python3 scenarios.py"""
 import sketch
+import sys
 from sketch import Payments, ConditionFailed, Crash
 
 
@@ -78,16 +79,26 @@ def deleted_mid_payout(guard):
     return run
 
 
-print("naive design — the version written first\n")
-show("double click on the pay button (racing)", False, double_click(naive=True))
-show("crash between broadcast and the ledger write", False, crash_after_send(naive=True))
+ONLY = sys.argv[1] if len(sys.argv) > 1 else None
 
-print("\nsame scenarios, ledger write as the commit point\n")
-show("double click on the pay button", True, double_click(naive=False))
-show("crash between commit and broadcast", True, crash_after_send(naive=False))
-show("seller deleted while money is in flight", True, deleted_mid_payout("guarded"))
+def on(name):
+    return ONLY is None or ONLY == name
 
-print("\nclean run for comparison\n")
+if on("naive"):
+    print("naive design — the version written first\n")
+if on("naive"):
+    show("double click on the pay button (racing)", False, double_click(naive=True))
+    show("crash between broadcast and the ledger write", False, crash_after_send(naive=True))
+
+if on("guarded"):
+    print("\nsame scenarios, ledger write as the commit point\n")
+if on("guarded"):
+    show("double click on the pay button", True, double_click(naive=False))
+    show("crash between commit and broadcast", True, crash_after_send(naive=False))
+    show("seller deleted while money is in flight", True, deleted_mid_payout("guarded"))
+
+if on("happy"):
+    print("\nclean run for comparison\n")
 def happy():
     p = Payments()
     p.accrue("s1", 100)
@@ -95,4 +106,5 @@ def happy():
     p.pay("s1", 100)
     p.confirm(pid)
     return p.reconcile()
-show("happy path reconciles", True, happy)
+if on("happy"):
+    show("happy path reconciles", True, happy)
